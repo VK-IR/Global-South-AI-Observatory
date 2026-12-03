@@ -11,7 +11,12 @@ async function fetchWorldBankData() {
 
     const result = await response.json();
     const observations = result[1] || [];
+console.log("Total observations:", observations.length);
 
+console.log(
+  "Countries retrieved:",
+  [...new Set(observations.map(item => item.country.value))]
+);
     return observations
       .filter(item => item.value !== null)
       .map(item => ({
