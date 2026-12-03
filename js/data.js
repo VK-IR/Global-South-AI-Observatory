@@ -1,5 +1,5 @@
 const WORLD_BANK_API =
-  "https://api.worldbank.org/v2/country/IND;BRA;ZAF;IDN/indicator/NY.GDP.PCAP.CD?format=json&per_page=100";
+  "https://api.worldbank.org/v2/country/IND;BRA;ZAF;IDN/indicator/NY.GDP.PCAP.CD?format=json&per_page=1000";
 
 async function fetchWorldBankData() {
   try {
