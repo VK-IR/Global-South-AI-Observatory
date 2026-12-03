@@ -91,4 +91,7 @@ const countries=[
 {name:'United Arab Emirates',region:'tech',lat:24.3,lon:54,summary:'AI investment, data-centre ambitions, sovereign capital and strategic technology partnerships.',focus:'Compute investment · Capital · Partnerships'}
 ];
 function initMap(){window.mapReady=true;const map=L.map('worldmap',{worldCopyJump:true}).setView([15,15],2);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:7}).addTo(map);const markers=[];countries.forEach(c=>{const m=L.circleMarker([c.lat,c.lon],{radius:7,color:'#45c7d9',weight:1,fillColor:'#45c7d9',fillOpacity:.85}).addTo(map);m.bindTooltip(c.name);m.on('click',()=>{const d=document.getElementById('countrydetail');d.style.display='block';d.innerHTML='<b>'+c.name+'</b><br>'+c.summary+'<br><span style="color:#45c7d9">Research focus: '+c.focus+'</span>';});markers.push({marker:m,data:c})});document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-layer]').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');markers.forEach(x=>{const show=btn.dataset.layer==='all'||(btn.dataset.layer==='tech'?x.data.region==='tech':x.data.region===btn.dataset.layer);if(show)x.marker.addTo(map);else map.removeLayer(x.marker)})}));setTimeout(()=>map.invalidateSize(),200)}
-</script></body></html>
+</script>
+<script src="js/data.js"></script>
+</body>
+</html>
