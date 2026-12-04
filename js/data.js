@@ -1,6 +1,3 @@
-const WORLD_BANK_API =
-  "https://api.worldbank.org/v2/country/IND;BRA;ZAF;IDN/indicator/NY.GDP.PCAP.CD?format=json&per_page=500";
-
 async function fetchWorldBankData() {
   try {
     const response = await fetch(WORLD_BANK_API);
@@ -8,6 +5,44 @@ async function fetchWorldBankData() {
     if (!response.ok) {
       throw new Error(`World Bank API error: ${response.status}`);
     }
+
+    const result = await response.json();
+    const observations = result[1] || [];
+
+    console.log("Total observations:", observations.length);
+
+    const allData = observations
+      .filter(item =>
+        item.value !== null &&
+        item.country.region.value !== "Aggregates"
+      )
+      .map(item => ({
+        country: item.country.value,
+        countryCode: item.countryiso3code,
+        year: item.date,
+        value: item.value,
+        indicator: "GDP per capita",
+        source: "World Bank",
+        retrievedAt: new Date().toISOString()
+      }));
+
+    console.log("Total countries:",
+      [...new Set(allData.map(item => item.countryCode))].length
+    );
+
+    console.log("Countries retrieved:",
+      [...new Set(allData.map(item => item.country))]
+    );
+
+    console.table(allData.slice(0, 20));
+
+    return allData;
+
+  } catch (error) {
+    console.error("World Bank API error:", error);
+    return [];
+  }
+}
 
     const result = await response.json();
     const observations = result[1] || [];
