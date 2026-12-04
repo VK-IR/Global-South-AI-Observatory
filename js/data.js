@@ -1,81 +1,87 @@
-async function fetchWorldBankData() {
-  try {
-    const response = await fetch(WORLD_BANK_API);
+const WORLD_BANK_API =
+  "https://api.worldbank.org/v2/country/all/indicator/NY.GDP.PCAP.CD";
 
-    if (!response.ok) {
-      throw new Error(`World Bank API error: ${response.status}`);
+async function fetchWorldBankData({
+  perPage = 1000,
+  signal
+} = {}) {
+  const allData = [];
+  let page = 1;
+  let totalPages = 1;
+
+  try {
+    while (page <= totalPages) {
+      const url = new URL(WORLD_BANK_API);
+      url.searchParams.set("format", "json");
+      url.searchParams.set("per_page", String(perPage));
+      url.searchParams.set("page", String(page));
+
+      const response = await fetch(url, { signal });
+
+      if (!response.ok) {
+        throw new Error(
+          `World Bank API error: ${response.status} ${response.statusText}`
+        );
+      }
+
+      const [metadata, observations = []] = await response.json();
+
+      if (!Array.isArray(observations)) {
+        throw new Error("Unexpected World Bank API response");
+      }
+
+      totalPages = metadata?.pages || 1;
+
+      for (const item of observations) {
+        if (
+          item.value === null ||
+          !item.countryiso3code ||
+          item.country?.region?.value === "Aggregates"
+        ) {
+          continue;
+        }
+
+        allData.push({
+          country: item.country.value,
+          countryCode: item.countryiso3code,
+          year: Number(item.date),
+          value: item.value,
+          indicator: "GDP per capita",
+          source: "World Bank",
+          sourceUrl: WORLD_BANK_API,
+          retrievedAt: new Date().toISOString()
+        });
+      }
+
+      page += 1;
     }
 
-    const result = await response.json();
-    const observations = result[1] || [];
-
-    console.log("Total observations:", observations.length);
-
-    const allData = observations
-      .filter(item =>
-        item.value !== null &&
-        item.country.region.value !== "Aggregates"
-      )
-      .map(item => ({
-        country: item.country.value,
-        countryCode: item.countryiso3code,
-        year: item.date,
-        value: item.value,
-        indicator: "GDP per capita",
-        source: "World Bank",
-        retrievedAt: new Date().toISOString()
-      }));
-
-    console.log("Total countries:",
-      [...new Set(allData.map(item => item.countryCode))].length
+    console.log(
+      `Retrieved ${allData.length} observations for ` +
+      `${new Set(allData.map(item => item.countryCode)).size} countries`
     );
-
-    console.log("Countries retrieved:",
-      [...new Set(allData.map(item => item.country))]
-    );
-
-    console.table(allData.slice(0, 20));
 
     return allData;
-
   } catch (error) {
-    console.error("World Bank API error:", error);
-    return [];
-  }
-}
+    if (error.name === "AbortError") {
+      console.warn("World Bank data request was cancelled");
+    } else {
+      console.error("Could not retrieve World Bank data:", error);
+    }
 
-    const result = await response.json();
-    const observations = result[1] || [];
-console.log("Total observations:", observations.length);
-
-console.log(
-  "Countries retrieved:",
-  [...new Set(observations.map(item => item.country.value))]
-);
-    return observations
-      .filter(item => item.value !== null)
-      .map(item => ({
-        country: item.country.value,
-        countryCode: item.countryiso3code,
-        year: item.date,
-        value: item.value,
-        indicator: "GDP per capita",
-        source: "World Bank",
-        sourceUrl: WORLD_BANK_API,
-        retrievedAt: new Date().toISOString()
-      }));
-  } catch (error) {
-    console.error("Could not retrieve World Bank data:", error);
     return [];
   }
 }
 
 async function loadEconomicDashboard() {
-  const data = await fetchWorldBankData();
+  const controller = new AbortController();
 
-  console.log("Retrieved economic data:", data);
+  // Cancel the request if the page is left before it finishes.
+  window.addEventListener("pagehide", () => controller.abort(), {
+    once: true
+  });
 
-  return data;
+  return fetchWorldBankData({ signal: controller.signal });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
